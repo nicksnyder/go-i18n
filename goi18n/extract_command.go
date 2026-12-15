@@ -268,6 +268,9 @@ func (e *extractor) extractMessages(node ast.Node) {
 			return
 		}
 		for _, el := range cl.Elts {
+			if indexed, ok := el.(*ast.KeyValueExpr); ok {
+				el = indexed.Value
+			}
 			ecl, ok := el.(*ast.CompositeLit)
 			if !ok {
 				continue
