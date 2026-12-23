@@ -83,3 +83,24 @@ func str(err error) string {
 	}
 	return err.Error()
 }
+
+func TestExecuteWithDifferentTextParsers(t *testing.T) {
+	tmpl := &Template{Src: "{{.Name}}"}
+	data := map[string]string{}
+	if _, err := tmpl.Execute(&template.TextParser{}, data); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := tmpl.Execute(&template.TextParser{Option: "missingkey=error"}, data); err == nil {
+		t.Error("strict parser ignored the missing key")
+	}
+
+	tmpl = &Template{Src: "[[.Name]]"}
+	data["Name"] = "Sam"
+	custom := &template.TextParser{LeftDelim: "[[", RightDelim: "]]"}
+	if got, err := tmpl.Execute(custom, data); err != nil || got != "Sam" {
+		t.Fatalf("custom delimiters: got %q, %v", got, err)
+	}
+	if got, err := tmpl.Execute(&template.TextParser{}, data); err != nil || got != tmpl.Src {
+		t.Errorf("default parser reused custom delimiters: got %q, %v", got, err)
+	}
+}
