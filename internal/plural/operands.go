@@ -146,14 +146,17 @@ func newOperandsString(s string) (*Operands, error) {
 	if s == "" {
 		return nil, fmt.Errorf("empty number string")
 	}
-	if s[0] == '-' {
-		s = s[1:]
-	}
 	ops := &Operands{}
 	var err error
 	ops.N, err = strconv.ParseFloat(s, 64)
 	if err != nil {
 		return nil, err
+	}
+	if s[0] == '-' {
+		ops.N = -ops.N
+	}
+	if s[0] == '-' || s[0] == '+' {
+		s = s[1:]
 	}
 	significand, exponent := splitSignificandExponent(s)
 	if exponent != "" {
