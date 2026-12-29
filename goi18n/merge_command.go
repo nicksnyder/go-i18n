@@ -173,6 +173,8 @@ func merge(messageFiles map[string][]byte, sourceLanguageTag language.Tag, outdi
 						ID:          srcTemplate.ID,
 						Description: srcTemplate.Description,
 						Hash:        srcTemplate.Hash,
+						LeftDelim:   srcTemplate.LeftDelim,
+						RightDelim:  srcTemplate.RightDelim,
 					},
 					PluralTemplates: make(map[plural.Form]*internal.Template),
 				}
@@ -189,6 +191,13 @@ func merge(messageFiles map[string][]byte, sourceLanguageTag language.Tag, outdi
 				if unmergedTemplate.Hash != "" && unmergedTemplate.Hash != srcTemplate.Hash {
 					// This was translated from different content so discard.
 					continue
+				}
+
+				if unmergedTemplate.LeftDelim != "" {
+					dstMessageTemplate.LeftDelim = unmergedTemplate.LeftDelim
+				}
+				if unmergedTemplate.RightDelim != "" {
+					dstMessageTemplate.RightDelim = unmergedTemplate.RightDelim
 				}
 
 				// Merge in the translated messages.
@@ -258,6 +267,14 @@ func merge(messageFiles map[string][]byte, sourceLanguageTag language.Tag, outdi
 // the message template to translate. The template to translate also contains the plural forms
 // of dst that are already translated, so the translator has context.
 func activeDst(src, dst *i18n.MessageTemplate, pluralRule *plural.Rule) (active *i18n.MessageTemplate, translateMessageTemplate *i18n.MessageTemplate) {
+	leftDelim := dst.LeftDelim
+	if leftDelim == "" {
+		leftDelim = src.LeftDelim
+	}
+	rightDelim := dst.RightDelim
+	if rightDelim == "" {
+		rightDelim = src.RightDelim
+	}
 	pluralForms := pluralRule.PluralForms
 	if len(src.PluralTemplates) == 1 {
 		pluralForms = map[plural.Form]struct{}{
@@ -273,6 +290,8 @@ func activeDst(src, dst *i18n.MessageTemplate, pluralRule *plural.Rule) (active 
 						ID:          src.ID,
 						Description: src.Description,
 						Hash:        src.Hash,
+						LeftDelim:   leftDelim,
+						RightDelim:  rightDelim,
 					},
 					PluralTemplates: make(map[plural.Form]*internal.Template),
 				}
@@ -290,6 +309,8 @@ func activeDst(src, dst *i18n.MessageTemplate, pluralRule *plural.Rule) (active 
 					ID:          src.ID,
 					Description: src.Description,
 					Hash:        src.Hash,
+					LeftDelim:   leftDelim,
+					RightDelim:  rightDelim,
 				},
 				PluralTemplates: make(map[plural.Form]*internal.Template),
 			}
