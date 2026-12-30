@@ -150,6 +150,59 @@ b = "b"
 `),
 		},
 		{
+			name:     "map with imported keys",
+			fileName: "file.go",
+			file: `package main
+
+			import (
+				"net/http"
+
+				"github.com/nicksnyder/go-i18n/v2/i18n"
+			)
+
+			const teapotID = "teapot"
+
+			var teapotText = "I'm a " + teapotID
+
+			var messages = map[int]*i18n.Message{
+				http.StatusNotFound: {
+					ID:    "notFound",
+					Other: "Not found",
+				},
+				http.StatusTeapot: &i18n.Message{
+					ID:    teapotID,
+					Other: teapotText,
+				},
+			}
+
+			var pages = map[int]page{
+				http.StatusForbidden: {
+					title: &i18n.Message{
+						ID:    "forbidden",
+						Other: "Forbidden",
+					},
+				},
+			}
+
+			type page struct {
+				title *i18n.Message
+			}
+
+			var funcs = map[int]func() *i18n.Message{
+				http.StatusGone: func() *i18n.Message {
+					const id = "gone"
+					var text = "Gone"
+					return &i18n.Message{ID: id, Other: text}
+				},
+			}
+			`,
+			activeFile: []byte(`forbidden = "Forbidden"
+gone = "Gone"
+notFound = "Not found"
+teapot = "I'm a teapot"
+`),
+		},
+		{
 			name:     "no extract from test",
 			fileName: "file_test.go",
 			file: `package main

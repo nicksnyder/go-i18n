@@ -175,10 +175,14 @@ func extractMessages(bufs [][]byte) ([]*i18n.Message, error) {
 				Uses:  map[*ast.Ident]types.Object{},
 			}
 			conf := types.Config{Error: func(error) {}}
-			_, _ = conf.Check("", fset, batch, info)
+			pkg, _ := conf.Check("", fset, batch, info)
 			varInits := map[*types.Var]ast.Expr{}
 			for _, file := range batch {
 				ast.Inspect(file, func(n ast.Node) bool {
+					if fn, ok := n.(*ast.FuncLit); ok {
+						// Resolve the names that are declared in the function.
+						checkSkipped(fset, pkg, fn, info)
+					}
 					if s, ok := n.(*ast.ValueSpec); ok && len(s.Values) == len(s.Names) {
 						for i, name := range s.Names {
 							if v, ok := info.Defs[name].(*types.Var); ok {
@@ -190,13 +194,22 @@ func extractMessages(bufs [][]byte) ([]*i18n.Message, error) {
 				})
 			}
 			for _, file := range batch {
-				extractor := &extractor{i18nPackageName: i18nPackageName(file), info: info, varInits: varInits}
+				extractor := &extractor{i18nPackageName: i18nPackageName(file), fset: fset, pkg: pkg, info: info, varInits: varInits}
 				ast.Walk(extractor, file)
 				messages = append(messages, extractor.messages...)
 			}
 		}
 	}
 	return messages, nil
+}
+
+// checkSkipped type-checks expr if that has not been done yet. The value of a map
+// element is skipped if its key is invalid, which is the case for every key that
+// refers to an imported package because imports are not loaded.
+func checkSkipped(fset *token.FileSet, pkg *types.Package, expr ast.Expr, info *types.Info) {
+	if _, ok := info.Types[expr]; !ok {
+		_ = types.CheckExpr(fset, pkg, expr.Pos(), expr, info)
+	}
 }
 
 // redeclaresName reports whether a package-level name is declared in more than one of files.
@@ -242,6 +255,8 @@ func redeclaresName(files []*ast.File) bool {
 
 type extractor struct {
 	i18nPackageName string
+	fset            *token.FileSet
+	pkg             *types.Package
 	info            *types.Info
 	varInits        map[*types.Var]ast.Expr
 	messages        []*i18n.Message
@@ -349,6 +364,7 @@ func (e *extractor) extractMessage(cl *ast.CompositeLit) {
 // expression, or is built from vars whose initializers are.
 // visiting holds the vars being resolved so that cycles terminate.
 func (e *extractor) stringValue(expr ast.Expr, visiting map[*types.Var]bool) (string, bool) {
+	checkSkipped(e.fset, e.pkg, expr, e.info)
 	if v := e.info.Types[expr].Value; v != nil {
 		if v.Kind() != constant.String {
 			return "", false
