@@ -15,7 +15,9 @@ type TextParser struct {
 }
 
 func (te *TextParser) Cacheable() bool {
-	return te.Funcs == nil
+	// A message has one cache slot shared by all calls to the localizer.
+	// A template parsed with custom settings cannot be reused by the default parser.
+	return te.Funcs == nil && te.LeftDelim == "" && te.RightDelim == "" && te.Option == ""
 }
 
 func (te *TextParser) Parse(src, leftDelim, rightDelim string) (ParsedTemplate, error) {
