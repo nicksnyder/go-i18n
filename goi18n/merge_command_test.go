@@ -70,6 +70,88 @@ other = "{{.Count}} unread emails"
 			},
 		},
 		{
+			name:           "custom delimiters identity",
+			sourceLanguage: language.AmericanEnglish,
+			inFiles: map[string][]byte{
+				"active.en-US.toml": []byte(`
+[Hello]
+leftdelim = "<<"
+other = "Hello <<.Name>>"
+rightdelim = ">>"
+`),
+			},
+			outFiles: map[string][]byte{
+				"active.en-US.toml": expectFile(`
+[Hello]
+leftdelim = "<<"
+other = "Hello <<.Name>>"
+rightdelim = ">>"
+`),
+			},
+		},
+		{
+			name:           "custom delimiters translation",
+			sourceLanguage: language.AmericanEnglish,
+			inFiles: map[string][]byte{
+				"active.en-US.toml": []byte(`
+[Hello]
+leftdelim = "<<"
+other = "Hello <<.Name>>"
+rightdelim = ">>"
+`),
+				"es-ES.toml": []byte(`
+[Hello]
+hash = "sha1-bba6b4a568138069b9a7be63673d25601a5f3513"
+leftdelim = "<<"
+other = "Hola <<.Name>>"
+rightdelim = ">>"
+`),
+			},
+			outFiles: map[string][]byte{
+				"active.en-US.toml": expectFile(`
+[Hello]
+leftdelim = "<<"
+other = "Hello <<.Name>>"
+rightdelim = ">>"
+`),
+				"active.es-ES.toml": expectFile(`
+[Hello]
+hash = "sha1-bba6b4a568138069b9a7be63673d25601a5f3513"
+leftdelim = "<<"
+other = "Hola <<.Name>>"
+rightdelim = ">>"
+`),
+			},
+		},
+		{
+			name:           "custom delimiters untranslated",
+			sourceLanguage: language.AmericanEnglish,
+			inFiles: map[string][]byte{
+				"active.en-US.toml": []byte(`
+[Hello]
+leftdelim = "<<"
+other = "Hello <<.Name>>"
+rightdelim = ">>"
+`),
+				"es-ES.toml": nil,
+			},
+			outFiles: map[string][]byte{
+				"active.en-US.toml": expectFile(`
+[Hello]
+leftdelim = "<<"
+other = "Hello <<.Name>>"
+rightdelim = ">>"
+`),
+				"translate.es-ES.toml": expectFile(`
+[Hello]
+hash = "sha1-bba6b4a568138069b9a7be63673d25601a5f3513"
+leftdelim = "<<"
+other = "Hello <<.Name>>"
+rightdelim = ">>"
+`),
+			},
+		},
+		{
 			name:           "plural identity, missing localization text",
 			sourceLanguage: language.AmericanEnglish,
 			inFiles: map[string][]byte{

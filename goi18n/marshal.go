@@ -37,6 +37,12 @@ func marshalValue(messageTemplates map[string]*i18n.MessageTemplate, sourceLangu
 			if !sourceLanguage {
 				m["hash"] = template.Hash
 			}
+			if template.LeftDelim != "" {
+				m["leftdelim"] = template.LeftDelim
+			}
+			if template.RightDelim != "" {
+				m["rightdelim"] = template.RightDelim
+			}
 			for pluralForm, template := range template.PluralTemplates {
 				m[string(pluralForm)] = template.Src
 			}
