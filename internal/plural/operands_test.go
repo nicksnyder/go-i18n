@@ -15,6 +15,7 @@ func TestNewOperands(t *testing.T) {
 		{int64(1), &Operands{1.0, 1, 0, 0, 0, 0, 0}, false},
 		{"0", &Operands{0.0, 0, 0, 0, 0, 0, 0}, false},
 		{"1", &Operands{1.0, 1, 0, 0, 0, 0, 0}, false},
+		{"-1", &Operands{1.0, 1, 0, 0, 0, 0, 0}, false},
 		{"1.0", &Operands{1.0, 1, 1, 0, 0, 0, 0}, false},
 		{"1.00", &Operands{1.0, 1, 2, 0, 0, 0, 0}, false},
 		{"1.3", &Operands{1.3, 1, 1, 1, 3, 3, 0}, false},
@@ -53,7 +54,12 @@ func TestNewOperands(t *testing.T) {
 		{"1234.0e-6", &Operands{0.001234, 0, 7, 6, 12340, 1234, -6}, false},
 		{"12340e-7", &Operands{0.001234, 0, 7, 6, 12340, 1234, -7}, false},
 
+		{"+1e-1", &Operands{0.1, 0, 1, 1, 1, 1, -1}, false},
+		{"+1.20e-2", &Operands{0.012, 0, 4, 3, 120, 12, -2}, false},
+
 		{"", nil, true},
+		{"--1", nil, true},
+		{"-+1", nil, true},
 		{"-", nil, true},
 		{"0e30", &Operands{0, 0, 0, 0, 0, 0, 30}, false},
 		{"0e31", nil, true},
