@@ -3,6 +3,7 @@ package i18n
 import (
 	"fmt"
 	"os"
+	"slices"
 
 	"github.com/nicksnyder/go-i18n/v2/internal/plural"
 
@@ -149,10 +150,10 @@ func (b *Bundle) addTag(tag language.Tag) {
 	b.matcher = language.NewMatcher(b.tags)
 }
 
-// LanguageTags returns the list of language tags
-// of all the translations loaded into the bundle
+// LanguageTags returns a copy of the language tags
+// of all the translations loaded into the bundle.
 func (b *Bundle) LanguageTags() []language.Tag {
-	return b.tags
+	return slices.Clone(b.tags)
 }
 
 func (b *Bundle) getMessageTemplate(tag language.Tag, id string) *MessageTemplate {

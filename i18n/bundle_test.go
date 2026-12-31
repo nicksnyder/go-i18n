@@ -298,3 +298,24 @@ func newV1EverythingMessage() *Message {
 	e.RightDelim = ""
 	return &e
 }
+
+func TestLanguageTagsReturnsSnapshot(t *testing.T) {
+	bundle := NewBundle(language.English)
+	bundle.MustAddMessages(language.English, &Message{ID: "greeting", Other: "Hello"})
+	bundle.MustAddMessages(language.German, &Message{ID: "greeting", Other: "Hallo"})
+	localizer := NewLocalizer(bundle, "en")
+
+	tags := bundle.LanguageTags()
+	tags[0], tags[1] = tags[1], tags[0]
+
+	message, tag, err := localizer.LocalizeWithTag(&LocalizeConfig{MessageID: "greeting"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if message != "Hello" || tag != language.English {
+		t.Fatalf("English localization after reordering returned %q (%s)", message, tag)
+	}
+	if got := bundle.LanguageTags(); !reflect.DeepEqual(got, []language.Tag{language.English, language.German}) {
+		t.Fatalf("LanguageTags() = %v after reordering the previous result", got)
+	}
+}
