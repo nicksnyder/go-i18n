@@ -1,6 +1,7 @@
 package plural
 
 import (
+	"math"
 	"reflect"
 	"testing"
 )
@@ -13,6 +14,12 @@ func TestNewOperands(t *testing.T) {
 	}{
 		{int64(0), &Operands{0.0, 0, 0, 0, 0, 0, 0}, false},
 		{int64(1), &Operands{1.0, 1, 0, 0, 0, 0, 0}, false},
+		{uint(1), &Operands{1.0, 1, 0, 0, 0, 0, 0}, false},
+		{uint8(math.MaxUint8), &Operands{math.MaxUint8, math.MaxUint8, 0, 0, 0, 0, 0}, false},
+		{uint16(math.MaxUint16), &Operands{math.MaxUint16, math.MaxUint16, 0, 0, 0, 0, 0}, false},
+		{uint32(math.MaxUint32), &Operands{math.MaxUint32, math.MaxUint32, 0, 0, 0, 0, 0}, false},
+		{uint64(math.MaxInt64), &Operands{math.MaxInt64, math.MaxInt64, 0, 0, 0, 0, 0}, false},
+		{uint64(math.MaxInt64) + 1, nil, true},
 		{"0", &Operands{0.0, 0, 0, 0, 0, 0, 0}, false},
 		{"1", &Operands{1.0, 1, 0, 0, 0, 0, 0}, false},
 		{"-1", &Operands{1.0, 1, 0, 0, 0, 0, 0}, false},

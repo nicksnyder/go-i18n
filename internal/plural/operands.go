@@ -2,6 +2,7 @@ package plural
 
 import (
 	"fmt"
+	"math"
 	"strconv"
 	"strings"
 )
@@ -65,6 +66,16 @@ func NewOperands(number interface{}) (*Operands, error) {
 		return newOperandsInt64(int64(number)), nil
 	case int64:
 		return newOperandsInt64(number), nil
+	case uint:
+		return newOperandsUint64(uint64(number))
+	case uint8:
+		return newOperandsUint64(uint64(number))
+	case uint16:
+		return newOperandsUint64(uint64(number))
+	case uint32:
+		return newOperandsUint64(uint64(number))
+	case uint64:
+		return newOperandsUint64(number)
 	case string:
 		return newOperandsString(number)
 	case float32, float64:
@@ -72,6 +83,13 @@ func NewOperands(number interface{}) (*Operands, error) {
 	default:
 		return nil, fmt.Errorf("invalid type %T; expected integer or string", number)
 	}
+}
+
+func newOperandsUint64(i uint64) (*Operands, error) {
+	if i > math.MaxInt64 {
+		return nil, fmt.Errorf("unsigned integer %d is too large", i)
+	}
+	return newOperandsInt64(int64(i)), nil
 }
 
 func newOperandsInt64(i int64) *Operands {
