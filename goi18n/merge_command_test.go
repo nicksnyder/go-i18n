@@ -747,8 +747,62 @@ one = "This is a new message"
 other = "Este es un mensaje nuevo"
 `),
 	}
-	_, err := merge(files, language.English, "", "toml")
+	_, err := merge([]string{"active.en.toml", "active.es.toml"}, files, language.English, "", "toml")
 	if err == nil || !strings.Contains(err.Error(), `"NewMsg"`) {
 		t.Fatalf("expected error about NewMsg missing other; got %v", err)
+	}
+}
+
+func TestMergeFileOrder(t *testing.T) {
+	files := map[string][]byte{
+		"active.en.toml": []byte(`
+[Cats]
+one = "{{.PluralCount}} cat"
+other = "{{.PluralCount}} cats"
+`),
+		"active.pl.toml": []byte(`
+[Cats]
+one = "{{.PluralCount}} kott"
+other = "{{.PluralCount}} kota"
+`),
+		"translate.pl.toml": []byte(`
+[Cats]
+few = "{{.PluralCount}} koty"
+many = "{{.PluralCount}} kotów"
+one = "{{.PluralCount}} kot"
+other = "{{.PluralCount}} kota"
+`),
+	}
+	testCases := []struct {
+		paths []string
+		one   string
+	}{
+		{
+			paths: []string{"active.en.toml", "active.pl.toml", "translate.pl.toml"},
+			one:   "{{.PluralCount}} kot",
+		},
+		{
+			paths: []string{"translate.pl.toml", "active.pl.toml", "active.en.toml"},
+			one:   "{{.PluralCount}} kott",
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(strings.Join(testCase.paths, " "), func(t *testing.T) {
+			expected := expectFile(`
+[Cats]
+few = "{{.PluralCount}} koty"
+hash = "sha1-4cd87800bf9e27a7cdfefbdee5bde4f3c9e8d2a3"
+many = "{{.PluralCount}} kotów"
+one = "` + testCase.one + `"
+other = "{{.PluralCount}} kota"
+`)
+			ops, err := merge(testCase.paths, files, language.English, "", "toml")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if actual := ops.writeFiles["active.pl.toml"]; !bytes.Equal(actual, expected) {
+				t.Errorf("unexpected contents\ngot\n%s\nexpected\n%s", actual, expected)
+			}
+		})
 	}
 }
