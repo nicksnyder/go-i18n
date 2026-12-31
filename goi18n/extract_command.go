@@ -180,8 +180,8 @@ func extractMessages(bufs [][]byte) ([]*i18n.Message, error) {
 			for _, file := range batch {
 				ast.Inspect(file, func(n ast.Node) bool {
 					if kve, ok := n.(*ast.KeyValueExpr); ok {
-						// Checking a function literal again replaces the objects of its
-						// local vars, so do this before they are added to varInits.
+						// Do this before adding the vars declared in the value to varInits,
+						// because checking an expression again replaces their objects.
 						checkSkipped(fset, pkg, kve.Value, info)
 					}
 					if s, ok := n.(*ast.ValueSpec); ok && len(s.Values) == len(s.Names) {
@@ -204,9 +204,10 @@ func extractMessages(bufs [][]byte) ([]*i18n.Message, error) {
 	return messages, nil
 }
 
-// checkSkipped type-checks expr if that has not been done yet. The value of a map
-// element is skipped if its key is invalid, which is the case for every key that
-// refers to an imported package because imports are not loaded.
+// checkSkipped type-checks expr if it has no recorded type. This is necessary because
+// the type checker skips the value of a map element if the key is invalid, which is
+// the case for every key that refers to an imported package because imports are not
+// loaded. Invalid expressions have no recorded type either, so they are checked again.
 func checkSkipped(fset *token.FileSet, pkg *types.Package, expr ast.Expr, info *types.Info) {
 	if _, ok := info.Types[expr]; !ok {
 		_ = types.CheckExpr(fset, pkg, expr.Pos(), expr, info)
