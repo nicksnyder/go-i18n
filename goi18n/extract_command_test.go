@@ -128,6 +128,27 @@ b = "b"
 `),
 		},
 		{
+			name:     "indexed array and slice messages",
+			fileName: "file.go",
+			file: `package main
+
+			import "github.com/nicksnyder/go-i18n/v2/i18n"
+
+			const third = 2
+			var array = [...]i18n.Message{
+				{ID: "first", Other: "First"},
+				third: {ID: "third", Other: "Third"},
+			}
+			var slice = []*i18n.Message{
+				1: {ID: "second", Other: "Second"},
+			}
+			`,
+			activeFile: []byte(`first = "First"
+second = "Second"
+third = "Third"
+`),
+		},
+		{
 			name:     "map",
 			fileName: "file.go",
 			file: `package main
