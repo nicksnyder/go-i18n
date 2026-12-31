@@ -191,9 +191,12 @@ func newOperandsString(s string) (*Operands, error) {
 	}
 	value := applyExponent(significand, int(ops.C))
 	parts := strings.SplitN(value, ".", 2)
-	ops.I, err = strconv.ParseInt(parts[0], 10, 64)
-	if err != nil {
-		return nil, err
+	// A fraction like ".5" has no integer digits, so I stays zero.
+	if parts[0] != "" {
+		ops.I, err = strconv.ParseInt(parts[0], 10, 64)
+		if err != nil {
+			return nil, err
+		}
 	}
 	if len(parts) == 1 {
 		return ops, nil
