@@ -179,9 +179,10 @@ func extractMessages(bufs [][]byte) ([]*i18n.Message, error) {
 			varInits := map[*types.Var]ast.Expr{}
 			for _, file := range batch {
 				ast.Inspect(file, func(n ast.Node) bool {
-					if fn, ok := n.(*ast.FuncLit); ok {
-						// Resolve the names that are declared in the function.
-						checkSkipped(fset, pkg, fn, info)
+					if kve, ok := n.(*ast.KeyValueExpr); ok {
+						// Checking a function literal again replaces the objects of its
+						// local vars, so do this before they are added to varInits.
+						checkSkipped(fset, pkg, kve.Value, info)
 					}
 					if s, ok := n.(*ast.ValueSpec); ok && len(s.Values) == len(s.Names) {
 						for i, name := range s.Names {
@@ -194,7 +195,7 @@ func extractMessages(bufs [][]byte) ([]*i18n.Message, error) {
 				})
 			}
 			for _, file := range batch {
-				extractor := &extractor{i18nPackageName: i18nPackageName(file), fset: fset, pkg: pkg, info: info, varInits: varInits}
+				extractor := &extractor{i18nPackageName: i18nPackageName(file), info: info, varInits: varInits}
 				ast.Walk(extractor, file)
 				messages = append(messages, extractor.messages...)
 			}
@@ -255,8 +256,6 @@ func redeclaresName(files []*ast.File) bool {
 
 type extractor struct {
 	i18nPackageName string
-	fset            *token.FileSet
-	pkg             *types.Package
 	info            *types.Info
 	varInits        map[*types.Var]ast.Expr
 	messages        []*i18n.Message
@@ -364,7 +363,6 @@ func (e *extractor) extractMessage(cl *ast.CompositeLit) {
 // expression, or is built from vars whose initializers are.
 // visiting holds the vars being resolved so that cycles terminate.
 func (e *extractor) stringValue(expr ast.Expr, visiting map[*types.Var]bool) (string, bool) {
-	checkSkipped(e.fset, e.pkg, expr, e.info)
 	if v := e.info.Types[expr].Value; v != nil {
 		if v.Kind() != constant.String {
 			return "", false

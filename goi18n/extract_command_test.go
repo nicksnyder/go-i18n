@@ -203,6 +203,75 @@ teapot = "I'm a teapot"
 `),
 		},
 		{
+			name:     "local and nested maps with imported keys",
+			fileName: "file.go",
+			file: `package main
+
+			import (
+				"net/http"
+
+				"github.com/nicksnyder/go-i18n/v2/i18n"
+			)
+
+			func local() {
+				const id = "local"
+				var text = "Local"
+				_ = map[int]*i18n.Message{
+					http.StatusNotFound: {ID: id, Other: text},
+				}
+				_ = map[int]string{
+					http.StatusNotFound: "unrelated",
+				}
+			}
+
+			var nested = map[int]map[int]func() *i18n.Message{
+				http.StatusOK: {
+					http.StatusGone: func() *i18n.Message {
+						const id = "nested"
+						var text = "Nested"
+						_ = map[int]*i18n.Message{
+							http.StatusTeapot: {ID: id + "Map", Other: text + " map"},
+						}
+						return &i18n.Message{ID: id, Other: text}
+					},
+				},
+			}
+			`,
+			activeFile: []byte(`local = "Local"
+nested = "Nested"
+nestedMap = "Nested map"
+`),
+		},
+		{
+			name:     "local var in function passed to imported function",
+			fileName: "file.go",
+			file: `package main
+
+			import (
+				"example.com/x"
+
+				"github.com/nicksnyder/go-i18n/v2/i18n"
+			)
+
+			func f(l *i18n.Localizer) {
+				l.MustLocalize(&i18n.LocalizeConfig{
+					DefaultMessage: &i18n.Message{ID: "outer", Other: "Outer"},
+					TemplateData: x.Wrap(func() string {
+						var unrelated = "unrelated"
+						var text = "Inner"
+						_ = unrelated
+						return l.MustLocalize(&i18n.LocalizeConfig{
+							DefaultMessage: &i18n.Message{ID: "inner", Other: text},
+						})
+					}),
+				})
+			}
+			`,
+			activeFile: []byte(`inner = "Inner"
+outer = "Outer"
+`),
+		},
+		{
 			name:     "no extract from test",
 			fileName: "file_test.go",
 			file: `package main
