@@ -30,6 +30,9 @@ Merge reads all messages in the message files and produces two files per languag
 Message file names must have a suffix of a supported format (e.g. ".json") and
 contain a valid language tag as defined by RFC 5646 (e.g. "en-us", "fr", "zh-hant", etc.).
 
+If message files contain different translations of the same message, the
+translation in the last of these files is used.
+
 To add support for a new language, create an empty translation file with the
 appropriate name and pass it in to goi18n merge.
 
@@ -88,7 +91,7 @@ func (mc *mergeCommand) execute() error {
 		}
 		inFiles[path] = content
 	}
-	ops, err := merge(inFiles, mc.sourceLanguage.Tag(), mc.outdir, mc.format)
+	ops, err := merge(mc.messageFiles, inFiles, mc.sourceLanguage.Tag(), mc.outdir, mc.format)
 	if err != nil {
 		return err
 	}
@@ -109,7 +112,8 @@ type fileSystemOp struct {
 	deleteFiles []string
 }
 
-func merge(messageFiles map[string][]byte, sourceLanguageTag language.Tag, outdir, outputFormat string) (*fileSystemOp, error) {
+// merge merges the message files. The messages of later paths take precedence.
+func merge(paths []string, messageFiles map[string][]byte, sourceLanguageTag language.Tag, outdir, outputFormat string) (*fileSystemOp, error) {
 	unmerged := make(map[language.Tag][]map[string]*i18n.MessageTemplate)
 	sourceMessageTemplates := make(map[string]*i18n.MessageTemplate)
 	unmarshalFuncs := map[string]i18n.UnmarshalFunc{
@@ -117,8 +121,8 @@ func merge(messageFiles map[string][]byte, sourceLanguageTag language.Tag, outdi
 		"toml": toml.Unmarshal,
 		"yaml": yaml.Unmarshal,
 	}
-	for path, content := range messageFiles {
-		mf, err := i18n.ParseMessageFileBytes(content, path, unmarshalFuncs)
+	for _, path := range paths {
+		mf, err := i18n.ParseMessageFileBytes(messageFiles[path], path, unmarshalFuncs)
 		if err != nil {
 			return nil, fmt.Errorf("failed to load message file %s: %s", path, err)
 		}
