@@ -57,15 +57,15 @@ func (o *Operands) NModInRange(mod, from, to int64) bool {
 func NewOperands(number interface{}) (*Operands, error) {
 	switch number := number.(type) {
 	case int:
-		return newOperandsInt64(int64(number)), nil
+		return newOperandsInt64(int64(number))
 	case int8:
-		return newOperandsInt64(int64(number)), nil
+		return newOperandsInt64(int64(number))
 	case int16:
-		return newOperandsInt64(int64(number)), nil
+		return newOperandsInt64(int64(number))
 	case int32:
-		return newOperandsInt64(int64(number)), nil
+		return newOperandsInt64(int64(number))
 	case int64:
-		return newOperandsInt64(number), nil
+		return newOperandsInt64(number)
 	case uint:
 		return newOperandsUint64(uint64(number))
 	case uint8:
@@ -85,18 +85,21 @@ func NewOperands(number interface{}) (*Operands, error) {
 	}
 }
 
-func newOperandsUint64(i uint64) (*Operands, error) {
-	if i > math.MaxInt64 {
-		return nil, fmt.Errorf("unsigned integer %d is too large", i)
+func newOperandsInt64(i int64) (*Operands, error) {
+	if i < 0 {
+		// -math.MinInt64 overflows back to math.MinInt64,
+		// but converting it to uint64 yields the correct absolute value.
+		return newOperandsUint64(uint64(-i))
 	}
-	return newOperandsInt64(int64(i)), nil
+	return newOperandsUint64(uint64(i))
 }
 
-func newOperandsInt64(i int64) *Operands {
-	if i < 0 {
-		i = -i
+// newOperandsUint64 returns the operands for an integer with absolute value n.
+func newOperandsUint64(n uint64) (*Operands, error) {
+	if n > math.MaxInt64 {
+		return nil, fmt.Errorf("integer with absolute value %d is too large", n)
 	}
-	return &Operands{float64(i), i, 0, 0, 0, 0, 0}
+	return &Operands{float64(n), int64(n), 0, 0, 0, 0, 0}, nil
 }
 
 func splitSignificandExponent(s string) (significand, exponent string) {

@@ -20,6 +20,8 @@ func TestNewOperands(t *testing.T) {
 		{uint32(math.MaxUint32), &Operands{math.MaxUint32, math.MaxUint32, 0, 0, 0, 0, 0}, false},
 		{uint64(math.MaxInt64), &Operands{math.MaxInt64, math.MaxInt64, 0, 0, 0, 0, 0}, false},
 		{uint64(math.MaxInt64) + 1, nil, true},
+		{int64(math.MinInt64 + 1), &Operands{math.MaxInt64, math.MaxInt64, 0, 0, 0, 0, 0}, false},
+		{int64(math.MinInt64), nil, true},
 		{"0", &Operands{0.0, 0, 0, 0, 0, 0, 0}, false},
 		{"1", &Operands{1.0, 1, 0, 0, 0, 0, 0}, false},
 		{"-1", &Operands{1.0, 1, 0, 0, 0, 0, 0}, false},
