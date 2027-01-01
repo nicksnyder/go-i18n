@@ -5,6 +5,7 @@ import (
 	texttemplate "text/template"
 
 	"github.com/nicksnyder/go-i18n/v2/i18n/template"
+	"github.com/nicksnyder/go-i18n/v2/internal"
 	"github.com/nicksnyder/go-i18n/v2/internal/plural"
 	"golang.org/x/text/language"
 )
@@ -165,8 +166,24 @@ func (l *Localizer) LocalizeWithTag(lc *LocalizeConfig) (string, language.Tag, e
 		}
 	}
 
-	tag, template, err := l.getMessageTemplate(messageID, lc.DefaultMessage)
+	tag, template, err := l.getMessageTemplate(messageID)
+	if m := lc.DefaultMessage; template == nil && m != nil {
+		// Without a count only Other can be selected. Execute it once without
+		// building a map of templates for all plural forms.
+		if operands == nil && m.Other != "" {
+			t := internal.Template{Src: m.Other, LeftDelim: m.LeftDelim, RightDelim: m.RightDelim}
+			msg, execErr := t.Execute(lc.getTemplateParser(), templateData)
+			if err == nil {
+				err = execErr
+			}
+			return msg, tag, err
+		}
+		template = NewMessageTemplate(m)
+	}
 	if template == nil {
+		if err == nil {
+			err = &MessageNotFoundErr{Tag: tag, MessageID: messageID}
+		}
 		return "", language.Und, err
 	}
 
@@ -189,36 +206,17 @@ func (l *Localizer) LocalizeWithTag(lc *LocalizeConfig) (string, language.Tag, e
 	return msg, tag, err
 }
 
-func (l *Localizer) getMessageTemplate(id string, defaultMessage *Message) (language.Tag, *MessageTemplate, error) {
+func (l *Localizer) getMessageTemplate(id string) (language.Tag, *MessageTemplate, error) {
 	_, i, _ := l.bundle.matcher.Match(l.tags...)
 	tag := l.bundle.tags[i]
 	mt := l.bundle.getMessageTemplate(tag, id)
-	if mt != nil {
+	if mt != nil || tag == l.bundle.defaultLanguage {
 		return tag, mt, nil
 	}
 
-	if tag == l.bundle.defaultLanguage {
-		if defaultMessage == nil {
-			return language.Und, nil, &MessageNotFoundErr{Tag: tag, MessageID: id}
-		}
-		mt := NewMessageTemplate(defaultMessage)
-		if mt == nil {
-			return language.Und, nil, &MessageNotFoundErr{Tag: tag, MessageID: id}
-		}
-		return tag, mt, nil
-	}
-
-	// Fallback to default language in bundle.
+	// Fall back to the default language, preserving the original lookup error.
 	mt = l.bundle.getMessageTemplate(l.bundle.defaultLanguage, id)
-	if mt != nil {
-		return l.bundle.defaultLanguage, mt, &MessageNotFoundErr{Tag: tag, MessageID: id}
-	}
-
-	// Fallback to default message.
-	if defaultMessage == nil {
-		return language.Und, nil, &MessageNotFoundErr{Tag: tag, MessageID: id}
-	}
-	return l.bundle.defaultLanguage, NewMessageTemplate(defaultMessage), &MessageNotFoundErr{Tag: tag, MessageID: id}
+	return l.bundle.defaultLanguage, mt, &MessageNotFoundErr{Tag: tag, MessageID: id}
 }
 
 func (l *Localizer) pluralForm(tag language.Tag, operands *plural.Operands) plural.Form {

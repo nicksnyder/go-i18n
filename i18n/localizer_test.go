@@ -188,6 +188,27 @@ func localizerTests() []localizerTest {
 			expectedLocalized: "default other",
 		},
 		{
+			name:            "default message with plural forms but no count",
+			defaultLanguage: language.English,
+			acceptLangs:     []string{"en"},
+			conf: &LocalizeConfig{
+				DefaultMessage: &Message{ID: "Items", One: "Item", Other: "Items"},
+			},
+			expectedLocalized: "Items",
+		},
+		{
+			name:            "missing translation takes precedence over default template error",
+			defaultLanguage: language.English,
+			messages: map[language.Tag][]*Message{
+				language.Spanish: {{ID: "Goodbye", Other: "Adiós"}},
+			},
+			acceptLangs: []string{"es"},
+			conf: &LocalizeConfig{
+				DefaultMessage: &Message{ID: "Hello", Other: "Hello {{"},
+			},
+			expectedErr: &MessageNotFoundErr{Tag: language.Spanish, MessageID: "Hello"},
+		},
+		{
 			name:            "fallback to non-default less specific language",
 			defaultLanguage: language.English,
 			messages: map[language.Tag][]*Message{
