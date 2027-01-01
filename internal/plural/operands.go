@@ -2,6 +2,7 @@ package plural
 
 import (
 	"fmt"
+	"math"
 	"strconv"
 	"strings"
 )
@@ -56,15 +57,25 @@ func (o *Operands) NModInRange(mod, from, to int64) bool {
 func NewOperands(number interface{}) (*Operands, error) {
 	switch number := number.(type) {
 	case int:
-		return newOperandsInt64(int64(number)), nil
+		return newOperandsInt64(int64(number))
 	case int8:
-		return newOperandsInt64(int64(number)), nil
+		return newOperandsInt64(int64(number))
 	case int16:
-		return newOperandsInt64(int64(number)), nil
+		return newOperandsInt64(int64(number))
 	case int32:
-		return newOperandsInt64(int64(number)), nil
+		return newOperandsInt64(int64(number))
 	case int64:
-		return newOperandsInt64(number), nil
+		return newOperandsInt64(number)
+	case uint:
+		return newOperandsUint64(uint64(number))
+	case uint8:
+		return newOperandsUint64(uint64(number))
+	case uint16:
+		return newOperandsUint64(uint64(number))
+	case uint32:
+		return newOperandsUint64(uint64(number))
+	case uint64:
+		return newOperandsUint64(number)
 	case string:
 		return newOperandsString(number)
 	case float32, float64:
@@ -74,11 +85,21 @@ func NewOperands(number interface{}) (*Operands, error) {
 	}
 }
 
-func newOperandsInt64(i int64) *Operands {
+func newOperandsInt64(i int64) (*Operands, error) {
 	if i < 0 {
-		i = -i
+		// -math.MinInt64 overflows back to math.MinInt64,
+		// but converting it to uint64 yields the correct absolute value.
+		return newOperandsUint64(uint64(-i))
 	}
-	return &Operands{float64(i), i, 0, 0, 0, 0, 0}
+	return newOperandsUint64(uint64(i))
+}
+
+// newOperandsUint64 returns the operands for an integer with absolute value n.
+func newOperandsUint64(n uint64) (*Operands, error) {
+	if n > math.MaxInt64 {
+		return nil, fmt.Errorf("integer with absolute value %d is too large", n)
+	}
+	return &Operands{float64(n), int64(n), 0, 0, 0, 0, 0}, nil
 }
 
 func splitSignificandExponent(s string) (significand, exponent string) {
@@ -173,9 +194,12 @@ func newOperandsString(s string) (*Operands, error) {
 	}
 	value := applyExponent(significand, int(ops.C))
 	parts := strings.SplitN(value, ".", 2)
-	ops.I, err = strconv.ParseInt(parts[0], 10, 64)
-	if err != nil {
-		return nil, err
+	// A fraction like ".5" has no integer digits, so I stays zero.
+	if parts[0] != "" {
+		ops.I, err = strconv.ParseInt(parts[0], 10, 64)
+		if err != nil {
+			return nil, err
+		}
 	}
 	if len(parts) == 1 {
 		return ops, nil
