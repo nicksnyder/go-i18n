@@ -181,7 +181,7 @@ func extractMessages(bufs [][]byte) ([]*i18n.Message, error) {
 				ast.Inspect(file, func(n ast.Node) bool {
 					if fn, ok := n.(*ast.FuncLit); ok {
 						// Resolve the names that are declared in the function.
-						checkSkipped(fset, pkg, fn, info)
+						ensureTypeChecked(fset, pkg, fn, info)
 					}
 					if s, ok := n.(*ast.ValueSpec); ok && len(s.Values) == len(s.Names) {
 						for i, name := range s.Names {
@@ -203,13 +203,14 @@ func extractMessages(bufs [][]byte) ([]*i18n.Message, error) {
 	return messages, nil
 }
 
-// checkSkipped type-checks expr if it has no recorded type. This is necessary because
-// the type checker skips the value of a map element if the key is invalid, which is
-// the case for every key that refers to an imported package because imports are not
-// loaded. Invalid expressions have no recorded type either, so they are checked again.
-// That creates new objects for the vars declared in expr and stops at the first error,
-// so only missing entries are added to info to keep the recorded objects consistent.
-func checkSkipped(fset *token.FileSet, pkg *types.Package, expr ast.Expr, info *types.Info) {
+// ensureTypeChecked type-checks expr if it has no recorded type. This is necessary
+// because the type checker skips the value of a map element if the key is invalid,
+// which is the case for every key that refers to an imported package because imports
+// are not loaded. Invalid expressions have no recorded type either, so they are
+// checked again. That creates new objects for the vars declared in expr and stops at
+// the first error, so only missing entries are added to info to keep the recorded
+// objects consistent.
+func ensureTypeChecked(fset *token.FileSet, pkg *types.Package, expr ast.Expr, info *types.Info) {
 	if _, ok := info.Types[expr]; ok {
 		return
 	}
@@ -385,7 +386,7 @@ func (e *extractor) extractMessage(cl *ast.CompositeLit) {
 // expression, or is built from vars whose initializers are.
 // visiting holds the vars being resolved so that cycles terminate.
 func (e *extractor) stringValue(expr ast.Expr, visiting map[*types.Var]bool) (string, bool) {
-	checkSkipped(e.fset, e.pkg, expr, e.info)
+	ensureTypeChecked(e.fset, e.pkg, expr, e.info)
 	if v := e.info.Types[expr].Value; v != nil {
 		if v.Kind() != constant.String {
 			return "", false
