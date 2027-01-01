@@ -713,6 +713,24 @@ func TestLocalizer_Localize(t *testing.T) {
 	}
 }
 
+func TestLocalizerPicksUpNewLanguages(t *testing.T) {
+	bundle := NewBundle(language.English)
+	bundle.MustAddMessages(language.English, &Message{ID: "hello", Other: "Hello"})
+	localizer := NewLocalizer(bundle, "fr", "en")
+	conf := &LocalizeConfig{MessageID: "hello"}
+
+	check := func(want string, wantTag language.Tag) {
+		t.Helper()
+		got, tag, err := localizer.LocalizeWithTag(conf)
+		if err != nil || got != want || tag != wantTag {
+			t.Fatalf("LocalizeWithTag() = (%q, %s, %v), want (%q, %s, nil)", got, tag, err, want, wantTag)
+		}
+	}
+	check("Hello", language.English)
+	bundle.MustAddMessages(language.French, &Message{ID: "hello", Other: "Bonjour"})
+	check("Bonjour", language.French)
+}
+
 func BenchmarkLocalizer_Localize(b *testing.B) {
 	for _, test := range localizerTests() {
 		b.Run(test.name, func(b *testing.B) {

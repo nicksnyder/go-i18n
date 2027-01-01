@@ -26,28 +26,33 @@ type Localizer struct {
 	// tags is the list of language tags that the Localizer checks
 	// in order when localizing a message.
 	tags []language.Tag
+
+	// The match is valid until the bundle adds another language.
+	matchedIndex int
+	tagCount     int
 }
 
 // NewLocalizer returns a new Localizer that looks up messages
 // in the bundle according to the language preferences in langs.
 // It can parse Accept-Language headers as defined in http://www.ietf.org/rfc/rfc2616.txt.
 func NewLocalizer(bundle *Bundle, langs ...string) *Localizer {
-	return &Localizer{
-		bundle: bundle,
-		tags:   parseTags(langs),
-	}
+	l := &Localizer{bundle: bundle}
+	l.initTags(langs)
+	return l
 }
 
-func parseTags(langs []string) []language.Tag {
-	tags := []language.Tag{}
+func (l *Localizer) initTags(langs []string) {
 	for _, lang := range langs {
 		t, _, err := language.ParseAcceptLanguage(lang)
 		if err != nil {
 			continue
 		}
-		tags = append(tags, t...)
+		l.tags = append(l.tags, t...)
 	}
-	return tags
+	if l.bundle != nil && l.bundle.matcher != nil {
+		_, l.matchedIndex, _ = l.bundle.matcher.Match(l.tags...)
+		l.tagCount = len(l.bundle.tags)
+	}
 }
 
 // LocalizeConfig configures a call to the Localize method on Localizer.
@@ -190,7 +195,10 @@ func (l *Localizer) LocalizeWithTag(lc *LocalizeConfig) (string, language.Tag, e
 }
 
 func (l *Localizer) getMessageTemplate(id string, defaultMessage *Message) (language.Tag, *MessageTemplate, error) {
-	_, i, _ := l.bundle.matcher.Match(l.tags...)
+	i := l.matchedIndex
+	if len(l.bundle.tags) != l.tagCount {
+		_, i, _ = l.bundle.matcher.Match(l.tags...)
+	}
 	tag := l.bundle.tags[i]
 	mt := l.bundle.getMessageTemplate(tag, id)
 	if mt != nil {
