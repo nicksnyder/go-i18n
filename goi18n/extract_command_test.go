@@ -272,6 +272,82 @@ outer = "Outer"
 `),
 		},
 		{
+			name:     "local vars in functions with unresolved package name",
+			fileName: "file.go",
+			file: `package main
+
+			import (
+				"example.com/go-bar"
+				"example.com/x"
+
+				"github.com/nicksnyder/go-i18n/v2/i18n"
+			)
+
+			func f(l *i18n.Localizer) {
+				l.MustLocalize(&i18n.LocalizeConfig{
+					DefaultMessage: &i18n.Message{ID: "outer", Other: "Outer"},
+					TemplateData: x.Wrap(func() string {
+						var text = "Inner"
+						bar.Do()
+						return l.MustLocalize(&i18n.LocalizeConfig{
+							DefaultMessage: &i18n.Message{ID: "inner", Other: text},
+						})
+					}),
+				})
+			}
+
+			var server = x.Server{
+				Name: "unrelated",
+				Handler: x.Wrap(func() *i18n.Message {
+					var text = "Handler"
+					bar.Do()
+					return &i18n.Message{ID: "handler", Other: text}
+				}),
+			}
+			`,
+			activeFile: []byte(`handler = "Handler"
+inner = "Inner"
+outer = "Outer"
+`),
+		},
+		{
+			name:     "functions without keys in maps with imported keys",
+			fileName: "file.go",
+			file: `package main
+
+			import (
+				"net/http"
+
+				"github.com/nicksnyder/go-i18n/v2/i18n"
+			)
+
+			type route struct {
+				path    string
+				message func() *i18n.Message
+			}
+
+			var routes = map[int]route{
+				http.StatusOK: {"/unrelated", nil},
+				http.StatusNotFound: {"/route", func() *i18n.Message {
+					const id = "route"
+					var text = "Route"
+					return &i18n.Message{ID: id, Other: text}
+				}},
+			}
+
+			var funcs = map[int][]func() *i18n.Message{
+				http.StatusNotFound: {nil, func() *i18n.Message {
+					const id = "func"
+					var text = "Func"
+					return &i18n.Message{ID: id, Other: text}
+				}},
+			}
+			`,
+			activeFile: []byte(`func = "Func"
+route = "Route"
+`),
+		},
+		{
 			name:     "no extract from test",
 			fileName: "file_test.go",
 			file: `package main
