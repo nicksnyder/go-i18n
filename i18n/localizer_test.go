@@ -713,6 +713,15 @@ func TestLocalizer_Localize(t *testing.T) {
 	}
 }
 
+func TestLocalizer_LanguageAddedLater(t *testing.T) {
+	bundle := NewBundle(language.English)
+	localizer := NewLocalizer(bundle, "fr")
+	bundle.MustAddMessages(language.French, &Message{ID: "hello", Other: "Bonjour"})
+	if got, err := localizer.Localize(&LocalizeConfig{MessageID: "hello"}); got != "Bonjour" || err != nil {
+		t.Errorf("got %q, %v; want %q", got, err, "Bonjour")
+	}
+}
+
 func BenchmarkLocalizer_Localize(b *testing.B) {
 	for _, test := range localizerTests() {
 		b.Run(test.name, func(b *testing.B) {
