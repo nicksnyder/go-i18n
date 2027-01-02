@@ -171,6 +171,204 @@ b = "b"
 `),
 		},
 		{
+			name:     "map with imported keys",
+			fileName: "file.go",
+			file: `package main
+
+			import (
+				"net/http"
+
+				"github.com/nicksnyder/go-i18n/v2/i18n"
+			)
+
+			const teapotID = "teapot"
+
+			var teapotText = "I'm a " + teapotID
+
+			var messages = map[int]*i18n.Message{
+				http.StatusNotFound: {
+					ID:    "notFound",
+					Other: "Not found",
+				},
+				http.StatusTeapot: &i18n.Message{
+					ID:    teapotID,
+					Other: teapotText,
+				},
+			}
+
+			var pages = map[int]page{
+				http.StatusForbidden: {
+					title: &i18n.Message{
+						ID:    "forbidden",
+						Other: "Forbidden",
+					},
+				},
+			}
+
+			type page struct {
+				title *i18n.Message
+			}
+
+			var funcs = map[int]func() *i18n.Message{
+				http.StatusGone: func() *i18n.Message {
+					const id = "gone"
+					var text = "Gone"
+					return &i18n.Message{ID: id, Other: text}
+				},
+			}
+			`,
+			activeFile: []byte(`forbidden = "Forbidden"
+gone = "Gone"
+notFound = "Not found"
+teapot = "I'm a teapot"
+`),
+		},
+		{
+			name:     "local and nested maps with imported keys",
+			fileName: "file.go",
+			file: `package main
+
+			import (
+				"net/http"
+
+				"github.com/nicksnyder/go-i18n/v2/i18n"
+			)
+
+			func local() {
+				const id = "local"
+				var text = "Local"
+				_ = map[int]*i18n.Message{
+					http.StatusNotFound: {ID: id, Other: text},
+				}
+				_ = map[int]string{
+					http.StatusNotFound: "unrelated",
+				}
+			}
+
+			var nested = map[int]map[int]func() *i18n.Message{
+				http.StatusOK: {
+					http.StatusGone: func() *i18n.Message {
+						const id = "nested"
+						var text = "Nested"
+						_ = map[int]*i18n.Message{
+							http.StatusTeapot: {ID: id + "Map", Other: text + " map"},
+						}
+						return &i18n.Message{ID: id, Other: text}
+					},
+				},
+			}
+			`,
+			activeFile: []byte(`local = "Local"
+nested = "Nested"
+nestedMap = "Nested map"
+`),
+		},
+		{
+			name:     "local var in function passed to imported function",
+			fileName: "file.go",
+			file: `package main
+
+			import (
+				"example.com/x"
+
+				"github.com/nicksnyder/go-i18n/v2/i18n"
+			)
+
+			func f(l *i18n.Localizer) {
+				l.MustLocalize(&i18n.LocalizeConfig{
+					DefaultMessage: &i18n.Message{ID: "outer", Other: "Outer"},
+					TemplateData: x.Wrap(func() string {
+						var unrelated = "unrelated"
+						var text = "Inner"
+						_ = unrelated
+						return l.MustLocalize(&i18n.LocalizeConfig{
+							DefaultMessage: &i18n.Message{ID: "inner", Other: text},
+						})
+					}),
+				})
+			}
+			`,
+			activeFile: []byte(`inner = "Inner"
+outer = "Outer"
+`),
+		},
+		{
+			name:     "local vars in functions with unresolved package name",
+			fileName: "file.go",
+			file: `package main
+
+			import (
+				"example.com/go-bar"
+				"example.com/x"
+
+				"github.com/nicksnyder/go-i18n/v2/i18n"
+			)
+
+			func f(l *i18n.Localizer) {
+				l.MustLocalize(&i18n.LocalizeConfig{
+					DefaultMessage: &i18n.Message{ID: "outer", Other: "Outer"},
+					TemplateData: x.Wrap(func() string {
+						var text = "Inner"
+						bar.Do()
+						return l.MustLocalize(&i18n.LocalizeConfig{
+							DefaultMessage: &i18n.Message{ID: "inner", Other: text},
+						})
+					}),
+				})
+			}
+
+			var server = x.Server{
+				Name: "unrelated",
+				Handler: x.Wrap(func() *i18n.Message {
+					var text = "Handler"
+					bar.Do()
+					return &i18n.Message{ID: "handler", Other: text}
+				}),
+			}
+			`,
+			activeFile: []byte(`handler = "Handler"
+inner = "Inner"
+outer = "Outer"
+`),
+		},
+		{
+			name:     "functions without keys in maps with imported keys",
+			fileName: "file.go",
+			file: `package main
+
+			import (
+				"net/http"
+
+				"github.com/nicksnyder/go-i18n/v2/i18n"
+			)
+
+			type route struct {
+				path    string
+				message func() *i18n.Message
+			}
+
+			var routes = map[int]route{
+				http.StatusOK: {"/unrelated", nil},
+				http.StatusNotFound: {"/route", func() *i18n.Message {
+					const id = "route"
+					var text = "Route"
+					return &i18n.Message{ID: id, Other: text}
+				}},
+			}
+
+			var funcs = map[int][]func() *i18n.Message{
+				http.StatusNotFound: {nil, func() *i18n.Message {
+					const id = "func"
+					var text = "Func"
+					return &i18n.Message{ID: id, Other: text}
+				}},
+			}
+			`,
+			activeFile: []byte(`func = "Func"
+route = "Route"
+`),
+		},
+		{
 			name:     "no extract from test",
 			fileName: "file_test.go",
 			file: `package main
